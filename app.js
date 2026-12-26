@@ -3,6 +3,7 @@
 const CFG = window.KANBAN_CONFIG;
 const PROJECT = 'dfeb802d-2a4e-4d13-926f-bebbb07ec099';
 const LINK_TYPE = ((location.hash || '').match(/type=(invite|recovery)/) || [])[1] || '';
+const INVITE = ((location.hash || '').match(/^#vhod=([\w-]+)$/) || [])[1] || '';
 const LINK_ERR = decodeURIComponent(((location.hash || '').match(/error_description=([^&]+)/) || [])[1] || '').replace(/\+/g, ' ');
 const sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
 
@@ -71,7 +72,7 @@ function contacts(c) {
 }
 
 /* ---------- вход ---------- */
-function show(v) { ['authView', 'pwView', 'appView'].forEach(x => $(x).classList.toggle('hidden', x !== v)); }
+function show(v) { ['authView', 'inviteView', 'pwView', 'appView'].forEach(x => $(x).classList.toggle('hidden', x !== v)); }
 $('loginForm').onsubmit = async e => {
   e.preventDefault(); $('lErr').textContent = '';
   const { error } = await sb.auth.signInWithPassword({ email: $('lEmail').value.trim(), password: $('lPass').value });
@@ -80,17 +81,26 @@ $('loginForm').onsubmit = async e => {
 $('pwForm').onsubmit = async e => {
   e.preventDefault(); $('pwErr').textContent = '';
   if ($('pw1').value !== $('pw2').value) { $('pwErr').textContent = 'Пароли не совпадают'; return; }
-  const { error } = await sb.auth.updateUser({ password: $('pw1').value });
+  const { error } = await sb.auth.updateUser({ password: $('pw1').value, data: { password_set: true } });
   if (error) { $('pwErr').textContent = 'Не сохранилось: ' + error.message; return; }
   history.replaceState(null, '', location.pathname); start._pw = true; start();
+};
+// личная ссылка срабатывает по кнопке, чтобы предпросмотр в мессенджере её не потратил
+$('ivBtn').onclick = async () => {
+  $('ivErr').textContent = ''; $('ivBtn').disabled = true;
+  const { error } = await sb.auth.verifyOtp({ token_hash: INVITE, type: 'magiclink' });
+  $('ivBtn').disabled = false;
+  if (error) { $('ivErr').textContent = /expired|invalid/i.test(error.message) ? 'Ссылка уже использована или устарела. Попросите у Софии новую.' : 'Нет связи с базой. Проверьте интернет или VPN'; return; }
+  start._inv = true; S.me = null; history.replaceState(null, '', location.pathname); start();
 };
 $('outBtn').onclick = async () => { await sb.auth.signOut(); };
 
 let wired = false;
 async function start() {
+  if (INVITE && !start._inv) { show('inviteView'); return; }
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { show('authView'); if (LINK_ERR) $('lErr').textContent = 'Ссылка не сработала. Попросите новую.'; return; }
-  if (LINK_TYPE && !start._pw) { $('pwMail').textContent = $('pwUser').value = session.user.email; show('pwView'); return; }
+  if ((LINK_TYPE || (session.user.user_metadata || {}).password_set === false) && !start._pw) { $('pwMail').textContent = $('pwUser').value = session.user.email; show('pwView'); return; }
   const [{ data: own, error }, { data: guest }] = await Promise.all([
     sb.from('board_owners').select('user_id').eq('user_id', session.user.id),
     sb.from('project_guests').select('project_id').eq('user_id', session.user.id).eq('project_id', PROJECT)]);
@@ -105,7 +115,7 @@ async function start() {
 }
 sb.auth.onAuthStateChange((ev, s) => {
   if (ev === 'SIGNED_OUT') { S.me = null; S.list = []; $('main').innerHTML = ''; $('kpis').innerHTML = ''; closeModal(true); show('authView'); }
-  if (ev === 'SIGNED_IN' && s && !S.me) setTimeout(start, 0);
+  if (ev === 'SIGNED_IN' && s && !S.me && (!INVITE || start._inv)) setTimeout(start, 0);
 });
 
 /* ---------- данные ---------- */
