@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Клиенты · Моджо</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#f3c6d0">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="authView" class="hidden">
+  <div class="auth">
+    <h2>Клиенты · Моджо</h2>
+    <p class="muted small">Почта и пароль те же, что в «Продюсере дня»</p>
+    <form id="loginForm">
+      <label class="small muted" for="lEmail">Почта</label>
+      <input class="in" id="lEmail" type="email" autocomplete="username" required>
+      <label class="small muted" for="lPass">Пароль</label>
+      <input class="in" id="lPass" type="password" autocomplete="current-password" required>
+      <div class="err" id="lErr" role="alert"></div>
+      <button class="primary wide" type="submit">Войти</button>
+    </form>
+  </div>
+</div>
+
+<div id="pwView" class="hidden">
+  <div class="auth">
+    <h2>Придумайте пароль</h2>
+    <p class="muted small">Дальше вход по почте <b id="pwMail"></b> и этому паролю. Не меньше 8 символов.</p>
+    <form id="pwForm">
+      <input type="email" id="pwUser" autocomplete="username" class="hidden" readonly>
+      <input class="in" id="pw1" type="password" autocomplete="new-password" placeholder="Пароль" aria-label="Пароль" minlength="8" required>
+      <input class="in" id="pw2" type="password" autocomplete="new-password" placeholder="Ещё раз" aria-label="Пароль ещё раз" minlength="8" required>
+      <div class="err" id="pwErr" role="alert"></div>
+      <button class="primary wide" type="submit">Сохранить и войти</button>
+    </form>
+  </div>
+</div>
+
+<div id="appView" class="hidden">
+  <header>
+    <h1>Клиенты · Моджо</h1>
+    <div class="sp"></div>
+    <span class="me" id="meName"></span>
+    <a class="hbtn" id="boardBtn" href="../zadachi/">Задачник</a>
+    <button class="hbtn" id="outBtn">Выйти</button>
+  </header>
+  <section class="kpis" id="kpis" aria-label="Итоги"></section>
+  <div class="bar"><div class="tabs" id="tabs" role="group" aria-label="Кого показать"></div></div>
+  <div class="bar">
+    <input class="search" id="q" type="search" placeholder="Имя, телефон, почта, Телеграм" aria-label="Поиск по клиентам">
+    <div class="seg" id="fView" role="group" aria-label="Вид">
+      <button class="tab" data-view="board">Воронка</button><button class="tab" data-view="list">Список</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="fLost"> отказы</label>
+  </div>
+  <main id="main"></main>
+  <button class="primary fab" id="newBtn">+ Клиент</button>
+</div>
+
+<div id="ov" class="overlay hidden"></div>
+<div id="toast" class="toast hidden" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
